@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: error
   kernel:
     needs: checks
-    runs-on: macos-15
+    runs-on: warp-macos-15-arm64-6x
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -73,7 +73,7 @@ jobs:
         run: brew install coreutils gnu-tar gnu-sed findutils bison m4
       - name: Build kernel from exported source
         if: steps.cache.outputs.cache-hit != 'true'
-        run: ./build.sh kernel --device x1slte --jobs 3
+        run: ./build.sh kernel --device x1slte --jobs 6
       - name: Verify kernel checksum (including cache hits)
         working-directory: out/kernel
         run: shasum -a 256 -c SHA256SUMS
