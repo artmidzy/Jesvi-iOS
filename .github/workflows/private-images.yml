@@ -19,6 +19,10 @@ on:
         description: Galaxy S20 Ultra (z3s ZIP, G988B, first-boot profile)
         type: boolean
         default: false
+      note20ultra:
+        description: Galaxy Note20 Ultra 5G (c2s ZIP, SM-N986B)
+        type: boolean
+        default: true
       runner:
         description: GitHub macOS 15 (hosted), GitHub macOS 26, or a provisioned private Mac
         type: choice
@@ -88,19 +92,22 @@ jobs:
           S20: ${{ inputs.s20 }}
           S20PLUS: ${{ inputs.s20plus }}
           S20ULTRA: ${{ inputs.s20ultra }}
+          NOTE20ULTRA: ${{ inputs.note20ultra }}
         run: |
           t=()
           [ "$S20" = true ] && t+=('"x1slte"')
           [ "$S20PLUS" = true ] && t+=('"y2s"')
           [ "$S20ULTRA" = true ] && t+=('"z3s"')
+          [ "$NOTE20ULTRA" = true ] && t+=('"c2s"')
           [ ${#t[@]} -gt 0 ] || { echo '::error::Tick at least one phone.'; exit 1; }
           echo "targets=[$(IFS=,; echo "${t[*]}")]" >> "$GITHUB_OUTPUT"
           echo "s20=$S20" >> "$GITHUB_OUTPUT"
           fam=()
           [ "$S20PLUS" = true ] && fam+=('"y2s"')
           [ "$S20ULTRA" = true ] && fam+=('"z3s"')
+          [ "$NOTE20ULTRA" = true ] && fam+=('"c2s"')
           echo "family=[$(IFS=,; echo "${fam[*]}")]" >> "$GITHUB_OUTPUT"
-          [ "$S20PLUS" = true ] || [ "$S20ULTRA" = true ] && f=true || f=false
+          [ "$S20PLUS" = true ] || [ "$S20ULTRA" = true ] || [ "$NOTE20ULTRA" = true ] && f=true || f=false
           echo "y2s_family=$f" >> "$GITHUB_OUTPUT"
           echo "Phones: ${t[*]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Check private release configuration
@@ -265,14 +272,16 @@ jobs:
           python3 tools/release/hosted_inputs.py unpack \
             --archive "$archive" --root "$GITHUB_WORKSPACE" --sha256 "$INPUTS_SHA256"
           rm "$archive"
+          SIZE=116253523968 D="$RUNNER_TEMP/hfsfmt" sh tools/mk-userdata-hfs.sh
+          python3 tools/hfs-kit.py "$RUNNER_TEMP/hfsfmt" userland/hfs-kit.bin
       - name: Fetch encrypted S20+ board inputs (Mu UEFI + boot DTBH)
-        if: (matrix.target == 'y2s' || matrix.target == 'z3s') && inputs.runner != 'self-hosted'
+        if: (matrix.target == 'y2s' || matrix.target == 'z3s' || matrix.target == 'c2s') && inputs.runner != 'self-hosted'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: y2s-board-inputs
           path: ${{ runner.temp }}/y2s
       - name: Stage the S20+ Mu image and stock DTBH
-        if: (matrix.target == 'y2s' || matrix.target == 'z3s') && inputs.runner != 'self-hosted'
+        if: (matrix.target == 'y2s' || matrix.target == 'z3s' || matrix.target == 'c2s') && inputs.runner != 'self-hosted'
         env:
           INPUTS_AGE_KEY: ${{ secrets.HOSTED_BOARD_INPUTS_AGE_KEY }}
         run: |
@@ -297,7 +306,7 @@ jobs:
         run: |
           test ! -e "$RELEASE_OUT"
           args=(--set "OUT=$RELEASE_OUT" --set "TARGETS=$TARGET_INPUT")
-          if [ "$TARGET_INPUT" = y2s ] || [ "$TARGET_INPUT" = z3s ]; then
+          if [ "$TARGET_INPUT" = y2s ] || [ "$TARGET_INPUT" = z3s ] || [ "$TARGET_INPUT" = c2s ]; then
             if [ "$MODE_INPUT" != from-release.conf ] && [ "$MODE_INPUT" != fresh ]; then
               echo "::error::$TARGET_INPUT TWRP is first-install only; choose mode from-release.conf or fresh."
               exit 1
@@ -422,9 +431,23 @@ jobs:
     timeout-minutes: 360
     env: *phone-env
     steps: *phone-steps
+  build-note20ultra:
+    name: Build Galaxy Note20 Ultra
+    needs: [configuration, y2s-board]
+    if: >-
+      ${{ !cancelled() && inputs.note20ultra && needs.configuration.result == 'success' &&
+      (needs.y2s-board.result == 'success' || needs.y2s-board.result == 'skipped') }}
+    strategy:
+      matrix:
+        target: [c2s]
+    environment: private-images
+    runs-on: *phone-runner
+    timeout-minutes: 360
+    env: *phone-env
+    steps: *phone-steps
   release:
     name: Add to the GitHub release
-    needs: [configuration, build-s20, build-s20plus, build-s20ultra]
+    needs: [configuration, build-s20, build-s20plus, build-s20ultra, build-note20ultra]
     # Runs once after every phone, even if one failed: finished phones are still added.
     if: ${{ !cancelled() && inputs.release_tag != '' && needs.configuration.result == 'success' }}
     runs-on: ubuntu-24.04
