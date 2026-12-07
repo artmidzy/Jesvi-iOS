@@ -147,7 +147,7 @@ jobs:
       matrix:
         target: [x1slte]
     environment: private-images
-    runs-on: &phone-runner ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "macOS", "exynos990-private"]') || (inputs.runner == 'macos-26' && 'macos-26' || 'macos-15') }}
+    runs-on: &phone-runner ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "macOS", "exynos990-private"]') || (inputs.runner == 'macos-26' && 'macos-26' || 'macos-15-intel') }}
     timeout-minutes: 360
     env: &phone-env
       RELEASE_OUT: dist/release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.target }}
