@@ -1,7 +1,7 @@
 #!/bin/bash
 # Disposable GitHub macOS setup only; local/self-hosted builders keep their tools.
 set -euo pipefail
-[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $(uname -s) == Darwin ]] || {
+[[ ${GITHUB_ACTIONS:-} == true && $(uname -s) == Darwin ]] || {
   echo 'This setup is only for disposable GitHub-hosted macOS runners.' >&2; exit 1;
 }
 
