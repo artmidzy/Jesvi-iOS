@@ -3176,7 +3176,7 @@ allocate_loader_memory(uint64_t size, uint64_t alignment, uint64_t low, uint64_t
 static int
 allocate_low_dma(uint64_t size, uint64_t alignment, uint64_t *address)
 {
-	return allocate_loader_memory(size, alignment, 0x80000000ULL, 0x100000000ULL, address);
+	return allocate_loader_memory(size, alignment, 0x80000000ULL, 0xE8000000ULL, address);
 }
 
 static int
