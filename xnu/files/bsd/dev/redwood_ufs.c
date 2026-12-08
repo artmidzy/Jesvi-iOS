@@ -92,6 +92,8 @@ extern void FlushPoC_DcacheRegion(vm_offset_t va, size_t length);   /* osfmk/arm
  */
 #define UFS_Y2S_DATA_FIRST   2850304ULL
 #define UFS_Y2S_DATA_BLOCKS  28382208ULL
+#define UFS_C2S_DATA_FIRST   3129344ULL
+#define UFS_C2S_DATA_BLOCKS  59343872ULL
 #define UFS_Y2S_STORE_FIRST  16384ULL                  /* the partition's blocks: 64 MiB in */
 #define UFS_Y2S_STORE_BLOCKS 1048576ULL                /* 4 GiB */
 
@@ -2304,23 +2306,32 @@ redwood_ufs_init(void)
 			}
 		}
 
+		uint64_t data_first = 0, data_blocks = 0;
+		if (i < BLOCK_MAX_PARTS && ufs_page->part[i].block_size == 4096) {
+			if (ufs_page->part[i].start_lba == UFS_Y2S_DATA_FIRST && ufs_page->part[i].blocks == UFS_Y2S_DATA_BLOCKS) {
+				data_first = UFS_Y2S_DATA_FIRST;
+				data_blocks = UFS_Y2S_DATA_BLOCKS;
+			} else if (ufs_page->part[i].start_lba == UFS_C2S_DATA_FIRST && ufs_page->part[i].blocks == UFS_C2S_DATA_BLOCKS) {
+				data_first = UFS_C2S_DATA_FIRST;
+				data_blocks = UFS_C2S_DATA_BLOCKS;
+			}
+		}
 		if (i == BLOCK_MAX_PARTS) {
 			why = "there is no userdata";
 		} else if (!ufs_native_on || ufs_lun[i] != 0) {
 			why = "it is not read by this kernel's own driver, on LUN 0";
-		} else if (ufs_page->part[i].start_lba != UFS_Y2S_DATA_FIRST || ufs_page->part[i].blocks != UFS_Y2S_DATA_BLOCKS ||
-		    ufs_page->part[i].block_size != 4096) {
+		} else if (data_first == 0 || data_blocks == 0) {
 			why = "it is not where, or the size, it was";
 		} else if (!have_win && all != 1) {
 			why = "no ufs_win=FIRST:BLOCKS given (the whole of userdata needs ufs_userdata_all=1)";
-		} else if (have_win && (win_blocks == 0 || win_first + win_blocks > UFS_Y2S_DATA_BLOCKS ||
+		} else if (have_win && (win_blocks == 0 || win_first + win_blocks > data_blocks ||
 		    win_first + win_blocks < win_first)) {
 			why = "ufs_win is empty or outside userdata";
 		} else if (have_win) {
-			if (!ufshc_set_write_window(0, UFS_Y2S_DATA_FIRST + win_first, win_blocks)) {
+			if (!ufshc_set_write_window(0, data_first + win_first, win_blocks)) {
 				why = "the driver took no window";
 			}
-		} else if (!ufshc_set_write_window(0, UFS_Y2S_DATA_FIRST, UFS_Y2S_DATA_BLOCKS)) {
+		} else if (!ufshc_set_write_window(0, data_first, data_blocks)) {
 			why = "the driver took no window";
 		}
 		if (why != NULL) {
@@ -2335,9 +2346,9 @@ redwood_ufs_init(void)
 		} else {
 			ufs_write_part = (int)i;
 			ufs_write_first = 0;
-			ufs_write_end = UFS_Y2S_DATA_BLOCKS;
+			ufs_write_end = data_blocks;
 			ufs_log("ufs: /dev/ufs_userdata and /dev/rufs_userdata take writes (iOS's data volume, %llu MB, "
-			    "ufs_userdata_all=1); everything else of the storage is read only\n", (UFS_Y2S_DATA_BLOCKS * 4096) >> 20);
+			    "ufs_userdata_all=1); everything else of the storage is read only\n", (data_blocks * 4096) >> 20);
 		}
 	}
 
