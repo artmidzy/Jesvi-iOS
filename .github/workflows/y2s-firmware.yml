@@ -28,7 +28,9 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y age xxd
-          tools/devices/fetch-boot-dtb.sh "$RUNNER_TEMP/stock/trees"
+          mkdir -p "$RUNNER_TEMP/stock/trees"
+          cp "$GITHUB_WORKSPACE/devices/exynos990/c2s/c2s-boot-dtb.img" "$RUNNER_TEMP/stock/trees/stock-boot-dtb.img"
+          cp "$GITHUB_WORKSPACE/devices/exynos990/c2s/c2s-boot-dtbh.img" "$RUNNER_TEMP/stock/trees/stock-boot-dtbh.img"
       # Mu-y2s.img comes only from public sources (Mu-Silicium commit, our overlay, the pinned
       # public boot DTB), so a plain cache is safe. The key changes whenever any of them does.
       - name: Reuse a cached Mu-Silicium build
