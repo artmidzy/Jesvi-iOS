@@ -78,7 +78,7 @@ permissions:
 jobs:
   configuration:
     name: Check settings
-    runs-on: ubuntu-24.04
+    runs-on: nscloud-ubuntu-24.04-amd64-2x4
     timeout-minutes: 5
     outputs:
       targets: ${{ steps.pick.outputs.targets }}
@@ -147,7 +147,7 @@ jobs:
       matrix:
         target: [x1slte]
     environment: private-images
-    runs-on: &phone-runner ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "macOS", "exynos990-private"]') || (inputs.runner == 'macos-26' && 'macos-26' || 'macos-15') }}
+    runs-on: &phone-runner ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "macOS", "exynos990-private"]') || (inputs.runner == 'macos-26' && 'macos-26' || 'namespace-profile-macos-arm64') }}
     timeout-minutes: 360
     env: &phone-env
       RELEASE_OUT: dist/release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.target }}
@@ -450,7 +450,7 @@ jobs:
     needs: [configuration, build-s20, build-s20plus, build-s20ultra, build-note20ultra]
     # Runs once after every phone, even if one failed: finished phones are still added.
     if: ${{ !cancelled() && inputs.release_tag != '' && needs.configuration.result == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: nscloud-ubuntu-24.04-amd64-2x4
     timeout-minutes: 15
     permissions:
       contents: write
