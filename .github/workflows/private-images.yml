@@ -78,7 +78,7 @@ permissions:
 jobs:
   configuration:
     name: Check settings
-    runs-on: nscloud-ubuntu-24.04-amd64-2x4
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       targets: ${{ steps.pick.outputs.targets }}
@@ -147,7 +147,7 @@ jobs:
       matrix:
         target: [x1slte]
     environment: private-images
-    runs-on: &phone-runner ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "macOS", "exynos990-private"]') || (inputs.runner == 'macos-26' && 'macos-26' || 'namespace-profile-macos-arm64') }}
+    runs-on: &phone-runner ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "macOS", "exynos990-private"]') || (inputs.runner == 'macos-26' && 'macos-26' || 'macos-15') }}
     timeout-minutes: 360
     env: &phone-env
       RELEASE_OUT: dist/release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.target }}
@@ -272,7 +272,7 @@ jobs:
           python3 tools/release/hosted_inputs.py unpack \
             --archive "$archive" --root "$GITHUB_WORKSPACE" --sha256 "$INPUTS_SHA256"
           rm "$archive"
-          SIZE=243072499712 D="$RUNNER_TEMP/hfsfmt" sh tools/mk-userdata-hfs.sh
+          SIZE=116253523968 D="$RUNNER_TEMP/hfsfmt" sh tools/mk-userdata-hfs.sh
           python3 tools/hfs-kit.py "$RUNNER_TEMP/hfsfmt" userland/hfs-kit.bin
       - name: Fetch encrypted S20+ board inputs (Mu UEFI + boot DTBH)
         if: (matrix.target == 'y2s' || matrix.target == 'z3s' || matrix.target == 'c2s') && inputs.runner != 'self-hosted'
@@ -450,7 +450,7 @@ jobs:
     needs: [configuration, build-s20, build-s20plus, build-s20ultra, build-note20ultra]
     # Runs once after every phone, even if one failed: finished phones are still added.
     if: ${{ !cancelled() && inputs.release_tag != '' && needs.configuration.result == 'success' }}
-    runs-on: nscloud-ubuntu-24.04-amd64-2x4
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
