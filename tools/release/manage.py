@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPERIMENTAL_KERNEL_TARGETS = ('y2s', 'z3s')
 # Boards built on the S20+ (y2s) image path: the y2s kernel, Mu-y2s UEFI and stock DTBH,
 # with their own board config, boot line and TWRP ZIP. First-install ZIPs only.
-Y2S_FAMILY = ('y2s', 'z3s')
+Y2S_FAMILY = ('y2s', 'z3s', 'c2s')
 IMAGE_TARGETS = ('x1slte',) + Y2S_FAMILY
 
 
